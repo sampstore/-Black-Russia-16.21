@@ -340,13 +340,13 @@ void CNetGame::Packet_PlayerSync(Packet* pkt)
 
 	uint8_t pktId;
 	uint16_t playerId;
-	int16_t lrAnalog, udAnalog;
-	uint16_t wKeys;
+	int16_t lrAnalog = 0, udAnalog = 0;
+	uint16_t wKeys = 0;
 	CVector vecPos = {0.0f, 0.0f, 0.0f};
 	float tw = 0.0f, tx = 0.0f, ty = 0.0f, tz = 0.0f;
 	uint8_t byteHealthArmour = 0, byteHealth = 0, byteArmour = 0;
 	CVector vecMoveSpeed = {0.0f, 0.0f, 0.0f};
-	float mx, my, mz;
+	float mx = 0.0f, my = 0.0f, mz = 0.0f;
 	uint16_t wSurfInfo = 0;
 	CVector vecSurfOffsets = {0.0f, 0.0f, 0.0f};
 	uint8_t byteCurrentWeapon = 0, byteSpecialAction = 0;
@@ -411,12 +411,12 @@ void CNetGame::Packet_PlayerSync(Packet* pkt)
 			bsData.readOffset = readOffset + 1;
 			if (((v7_ << (readOffset & 7)) & 0x80) != 0)
 			{
-				if (bsData.ReadBits((unsigned char *)&wSurfInfo, 16)
-					&& bsData.ReadBits((unsigned char *)&vecSurfOffsets.x, 32)
-					&& bsData.ReadBits((unsigned char *)&vecSurfOffsets.y, 32)
-					&& bsData.ReadBits((unsigned char *)&vecSurfOffsets.z, 32))
+				if (!bsData.ReadBits((unsigned char *)&wSurfInfo, 16) ||
+					!bsData.ReadBits((unsigned char *)&vecSurfOffsets.x, 32) ||
+					!bsData.ReadBits((unsigned char *)&vecSurfOffsets.y, 32) ||
+					!bsData.ReadBits((unsigned char *)&vecSurfOffsets.z, 32))
 				{
-					// surf
+					return;
 				}
 			}
 			accepted_sync = true;

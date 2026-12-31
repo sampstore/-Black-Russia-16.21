@@ -555,29 +555,29 @@ bool hook_RakClient__Send( uintptr_t thiz, RakNet::BitStream* bitStream, PacketP
 	    return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
 	}
 	if(pktId == BR_ID_PLAYER_SYNC) {
-		uint8_t pktPlayerSync = ID_PLAYER_SYNC;
-	    BROnFootSyncData data;
-	    bsCopy.ReadBits((unsigned char *)&data.lrAnalogLeftStick, 16);
-		bsCopy.ReadBits((unsigned char *)&data.udAnalogLeftStick, 16);
-		bsCopy.ReadBits((unsigned char *)&data.wKeys, 16);
-		bsCopy.ReadBits((unsigned char *)&data.vecPos, 96);
-		bsCopy.ReadBits((unsigned char *)&data.quatw, 32);
-		bsCopy.ReadBits((unsigned char *)&data.quatx, 32);
-		bsCopy.ReadBits((unsigned char *)&data.quaty, 32);
-		bsCopy.ReadBits((unsigned char *)&data.quatz, 32);
-		bsCopy.ReadBits((unsigned char *)&data.health, 16);
-		bsCopy.ReadBits((unsigned char *)&data.armour, 16);
-		bsCopy.ReadBits((unsigned char *)&data.byteCurrentWeapon, 8);
-		bsCopy.ReadBits((unsigned char *)&data.byteSpecialAction, 8);
-		bsCopy.ReadBits((unsigned char *)&data.vecMoveSpeed, 96);
-		bsCopy.ReadBits((unsigned char *)&data.vecSurfOffsets, 96);
-		bsCopy.ReadBits((unsigned char *)&data.wSurfInfo, 16);
-		bsCopy.ReadBits((unsigned char *)&data.dwAnimation, 32); // 16
-	    RakNet::BitStream bsSend;
-	    bsSend.WriteBits(&pktPlayerSync, 8);
-	    ConvertBROnFootSyncToSampSync(&bsSend, data);
-	    return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
-	}
+        uint8_t pktPlayerSync = ID_PLAYER_SYNC;
+        BROnFootSyncData data = {};
+        if (!bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.lrAnalogLeftStick), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.udAnalogLeftStick), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.wKeys), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecPos), 96) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quatw), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quatx), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quaty), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quatz), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.health), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.armour), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteCurrentWeapon), 8) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteSpecialAction), 8) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecMoveSpeed), 96) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecSurfOffsets), 96) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.wSurfInfo), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.dwAnimation), 32)) return false;
+        RakNet::BitStream bsSend;
+        bsSend.WriteBits(&pktPlayerSync, 8);
+        ConvertBROnFootSyncToSampSync(&bsSend, data);
+        return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    }
 	if(pktId == BR_ID_VEHICLE_SYNC) {
 		uint8_t pktVehicleSync = ID_VEHICLE_SYNC;
 	    BRInCarSyncData data;

@@ -602,6 +602,18 @@ bool hook_RakClient__Send( uintptr_t thiz, RakNet::BitStream* bitStream, PacketP
             !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteSirenOn), 8) ||
             !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteLandingGearState), 8) ||
             !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.TrailerID), 16)) return false;
+        static float lastHealth[2000] = {0};
+        if (data.VehicleID < 2000 && lastHealth[data.VehicleID] != data.fCarHealth) {
+            lastHealth[data.VehicleID] = data.fCarHealth;
+        }
+        uintptr_t vehPoolAddr = CGameAPI::GetBase(xorstr("CNetGame::m_pVehiclePool"));
+        if (vehPoolAddr) {
+            uint64_t vehPool = *(uint64_t *)(vehPoolAddr);
+            if (vehPool && data.VehicleID < 2000) {
+                uint64_t veh = *(uint64_t *)(vehPool + 8ull * data.VehicleID);
+                (void)veh;
+            }
+        }
         RakNet::BitStream bsSend;
         bsSend.WriteBits(&pktVehicleSync, 8);
         ConvertBRInCarSyncToSampSync(&bsSend, data);

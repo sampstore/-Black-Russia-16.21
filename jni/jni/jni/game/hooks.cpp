@@ -537,23 +537,23 @@ bool hook_RakClient__Send( uintptr_t thiz, RakNet::BitStream* bitStream, PacketP
         }
     }
 	if(pktId == BR_ID_AIM_SYNC) {
-		uint8_t pktAimSync = ID_AIM_SYNC;
-	    uint8_t aimSyncBuffer[31] = {0};
-		bsCopy.ReadBits(aimSyncBuffer, 31 * 8);
-		RakNet::BitStream bsSend;
-	    bsSend.WriteBits(&pktAimSync, 8);
-	    bsSend.WriteBits(aimSyncBuffer, 31 * 8);
-	    return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
-	}
+        uint8_t pktAimSync = ID_AIM_SYNC;
+        uint8_t aimSyncBuffer[31] = {};
+        if (!bsCopy.ReadBits(aimSyncBuffer, sizeof(aimSyncBuffer) * 8)) return false;
+        RakNet::BitStream bsSend;
+        bsSend.WriteBits(&pktAimSync, 8);
+        bsSend.WriteBits(aimSyncBuffer, sizeof(aimSyncBuffer) * 8);
+        return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    }
 	if(pktId == BR_ID_BULLET_SYNC) {
-		uint8_t pktBltSync = ID_BULLET_SYNC;
-	    uint8_t bltSyncBuffer[40] = {0};
-		bsCopy.ReadBits(bltSyncBuffer, 40 * 8);
-		RakNet::BitStream bsSend;
-	    bsSend.WriteBits(&pktBltSync, 8);
-	    bsSend.WriteBits(bltSyncBuffer, 40 * 8);
-	    return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
-	}
+        uint8_t pktBltSync = ID_BULLET_SYNC;
+        uint8_t bltSyncBuffer[40] = {};
+        if (!bsCopy.ReadBits(bltSyncBuffer, sizeof(bltSyncBuffer) * 8)) return false;
+        RakNet::BitStream bsSend;
+        bsSend.WriteBits(&pktBltSync, 8);
+        bsSend.WriteBits(bltSyncBuffer, sizeof(bltSyncBuffer) * 8);
+        return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    }
 	if(pktId == BR_ID_PLAYER_SYNC) {
         uint8_t pktPlayerSync = ID_PLAYER_SYNC;
         BROnFootSyncData data = {};
@@ -579,71 +579,53 @@ bool hook_RakClient__Send( uintptr_t thiz, RakNet::BitStream* bitStream, PacketP
         return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
     }
 	if(pktId == BR_ID_VEHICLE_SYNC) {
-		uint8_t pktVehicleSync = ID_VEHICLE_SYNC;
-	    BRInCarSyncData data;
-	    bsCopy.ReadBits((unsigned char *)&data.VehicleID, 16);
-		bsCopy.ReadBits((unsigned char *)&data.lrAnalogLeftStick, 16);
-		bsCopy.ReadBits((unsigned char *)&data.udAnalogLeftStick, 16);
-		bsCopy.ReadBits((unsigned char *)&data.wKeys, 16);
-		bsCopy.ReadBits((unsigned char *)&data.quatw, 32);
-		bsCopy.ReadBits((unsigned char *)&data.quatx, 32);
-		bsCopy.ReadBits((unsigned char *)&data.quaty, 32);
-		bsCopy.ReadBits((unsigned char *)&data.quatz, 32);
-		bsCopy.ReadBits((unsigned char *)&data.vecPos.x, 32);
-		bsCopy.ReadBits((unsigned char *)&data.vecPos.y, 32);
-		bsCopy.ReadBits((unsigned char *)&data.vecPos.z, 32);
-		bsCopy.ReadBits((unsigned char *)&data.vecMoveSpeed.x, 32);
-		bsCopy.ReadBits((unsigned char *)&data.vecMoveSpeed.y, 32);
-		bsCopy.ReadBits((unsigned char *)&data.vecMoveSpeed.z, 32);
-		bsCopy.ReadBits((unsigned char *)&data.fCarHealth, 32);
-		bsCopy.ReadBits((unsigned char *)&data.playerHealth, 16);
-		bsCopy.ReadBits((unsigned char *)&data.playerArmour, 16);
-		bsCopy.ReadBits((unsigned char *)&data.byteCurrentWeapon, 8);
-		bsCopy.ReadBits((unsigned char *)&data.byteSirenOn, 8);
-		bsCopy.ReadBits((unsigned char *)&data.byteLandingGearState, 8);
-		bsCopy.ReadBits((unsigned char *)&data.TrailerID, 16);
-		static float lastHealth[2000] = {0};
-    	if(data.VehicleID < 2000) {
-			if(lastHealth[data.VehicleID] != data.fCarHealth) {
-				char debugMsg[128];
-				///snprintf(debugMsg, sizeof(debugMsg), "Vehicle %d health: %.1f -> %.1f", data.VehicleID, lastHealth[data.VehicleID], data.fCarHealth);
-				///CChat::AddDebugMessage(debugMsg);
-				lastHealth[data.VehicleID] = data.fCarHealth;
-			}
-    	}
-		uintptr_t vehPoolAddr = CGameAPI::GetBase(xorstr("CNetGame::m_pVehiclePool"));
-		if (vehPoolAddr) {
-			uint64_t vehPool = *(uint64_t *)(vehPoolAddr);
-			if (vehPool && data.VehicleID < 2000) {
-				uint64_t veh = *(uint64_t *)(vehPool + 8ull * data.VehicleID);
-			}
-		}
-    
-    RakNet::BitStream bsSend;
-    bsSend.WriteBits(&pktVehicleSync, 8);
-    ConvertBRInCarSyncToSampSync(&bsSend, data);
-    return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
-}
+        uint8_t pktVehicleSync = ID_VEHICLE_SYNC;
+        BRInCarSyncData data = {};
+        if (!bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.VehicleID), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.lrAnalogLeftStick), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.udAnalogLeftStick), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.wKeys), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quatw), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quatx), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quaty), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.quatz), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecPos.x), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecPos.y), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecPos.z), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecMoveSpeed.x), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecMoveSpeed.y), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecMoveSpeed.z), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.fCarHealth), 32) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.playerHealth), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.playerArmour), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteCurrentWeapon), 8) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteSirenOn), 8) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteLandingGearState), 8) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.TrailerID), 16)) return false;
+        RakNet::BitStream bsSend;
+        bsSend.WriteBits(&pktVehicleSync, 8);
+        ConvertBRInCarSyncToSampSync(&bsSend, data);
+        return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    }
 	if(pktId == BR_ID_PASSENGER_SYNC) {
-		uint8_t pktPassengerSync = ID_PASSENGER_SYNC;
-		BRPassengerSyncData data;
-		bsCopy.ReadBits((unsigned char *)&data.VehicleID, 16);
-		uint8_t seatAndDriveBy = 0;
-		bsCopy.ReadBits((unsigned char *)&seatAndDriveBy, 8);
-		data.byteSeatFlags = (seatAndDriveBy & 0x7F);
-		data.byteDriveBy = ((seatAndDriveBy >> 7) & 0x01);
-		bsCopy.ReadBits((unsigned char *)&data.byteCurrentWeapon, 8);
-		bsCopy.ReadBits((unsigned char *)&data.playerHealth, 16);
-		bsCopy.ReadBits((unsigned char *)&data.playerArmour, 16);
-		bsCopy.ReadBits((unsigned char *)&data.lrAnalog, 16);
-		bsCopy.ReadBits((unsigned char *)&data.udAnalog, 16);
-		bsCopy.ReadBits((unsigned char *)&data.wKeys, 16);
-		bsCopy.ReadBits((unsigned char *)&data.vecPos, 96);
-		RakNet::BitStream bsSend;
-	    bsSend.WriteBits(&pktPassengerSync, 8);
-	    ConvertBRPassengerSyncToSampSync(&bsSend, data);
-	    return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
-	}
-	
+        uint8_t pktPassengerSync = ID_PASSENGER_SYNC;
+        BRPassengerSyncData data = {};
+        uint8_t seatAndDriveBy = 0;
+        if (!bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.VehicleID), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&seatAndDriveBy), 8)) return false;
+        data.byteSeatFlags = (seatAndDriveBy & 0x7F);
+        data.byteDriveBy = ((seatAndDriveBy >> 7) & 0x01);
+        if (!bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.byteCurrentWeapon), 8) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.playerHealth), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.playerArmour), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.lrAnalog), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.udAnalog), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.wKeys), 16) ||
+            !bsCopy.ReadBits(reinterpret_cast<unsigned char*>(&data.vecPos), 96)) return false;
+        RakNet::BitStream bsSend;
+        bsSend.WriteBits(&pktPassengerSync, 8);
+        ConvertBRPassengerSyncToSampSync(&bsSend, data);
+        return pRakClient->Send(&bsSend, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+    }
 	return false;
 }
